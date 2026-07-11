@@ -29,7 +29,8 @@ def create_text_points():
     return pts
 
 text_targets = create_text_points()   # list of (x, y)
-N = len(text_targets)                  # jumlah partikel = jumlah titik huruf
+N = max(len(text_targets), 1800)                  # jumlah partikel = jumlah titik huruf
+print("2. N", N)
 
 # =====================================
 # BUAT LAYOUT SATURNUS
@@ -38,18 +39,18 @@ N = len(text_targets)                  # jumlah partikel = jumlah titik huruf
 # =====================================
 
 def create_saturn_layout(n_total):
-    n_planet = n_total * 2 // 5
+    n_planet = (n_total * 2) // 3
     n_ring   = n_total - n_planet
 
     layout = []   # tiap elemen: dict berisi info target relatif
 
     # ----- Planet (elips bola pipih) -----
-    R_P  = 160    # radius horizontal planet  (besar!)
+    R_P  = 170    # radius horizontal planet  (besar!)
     RY_P = 0.65   # rasio vertikal (pipih sedikit)
     added = 0
     while added < n_planet:
-        ox = random.uniform(-R_P, R_P)
-        oy = random.uniform(-R_P * RY_P, R_P * RY_P)
+        ox = random.gauss(0, R_P / 3)
+        oy = random.gauss(0, (R_P) / 3)
         if (ox / R_P)**2 + (oy / (R_P * RY_P))**2 <= 1.0:
             layout.append({
                 'type'  : 'planet',
@@ -62,9 +63,17 @@ def create_saturn_layout(n_total):
     # Band cincin: r_min=220, r_max=400, tilt vertikal 0.18
     R_MIN, R_MAX = 220, 400
     TILT         = 0.18
+
+    bands = [
+    225, 235, 245, 255,
+    265, 275, 285, 295,
+    305, 315, 325, 335
+]
+
     for _ in range(n_ring):
         angle = random.uniform(0, 2 * math.pi)
-        r     = random.uniform(R_MIN, R_MAX)
+        r     = random.choice(bands) + random.uniform(-3, 3)
+
         layout.append({
             'type'  : 'ring',
             'r'     : r,
@@ -114,12 +123,13 @@ class Particle:
         x = int(self.x)
         y = int(self.y)
         if 0 <= x < 1280 and 0 <= y < 720:
-            cv2.circle(frame, (x+3, y+3), 2, (0,  40,  40),  -1)
-            cv2.circle(frame, (x,   y  ), 2, (0, 150, 150),  -1)
-            cv2.circle(frame, (x,   y  ), 1, (0, 255, 255),  -1)
+            cv2.circle(frame, (x+4, y+4), 3, (0,  40,  40),  -1)
+            cv2.circle(frame, (x,   y  ), 3, (0, 150, 150),  -1)
+            cv2.circle(frame, (x,   y  ), 2, (0, 255, 255),  -1)
 
 # Satu pool partikel untuk semua mode
 particles = [Particle() for _ in range(N)]
+print("3. Particles created")
 
 # =====================================
 # MEDIAPIPE
@@ -128,7 +138,9 @@ particles = [Particle() for _ in range(N)]
 mp_hands = mp.solutions.hands
 mp_draw  = mp.solutions.drawing_utils
 
-cap = cv2.VideoCapture(0)
+cap = cv2.VideoCapture(1)
+print("1. Camera opened")
+
 cap.set(cv2.CAP_PROP_FRAME_WIDTH,  1280)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
@@ -171,7 +183,7 @@ saturn_cy     = 360
 # =====================================
 # MAIN LOOP
 # =====================================
-
+print("4. Before Hands")
 with mp_hands.Hands(
     max_num_hands=1,
     min_detection_confidence=0.7,
@@ -180,6 +192,8 @@ with mp_hands.Hands(
 
     while True:
         success, frame = cap.read()
+        print("5. Loop, success =", success)
+
         if not success:
             continue
 
